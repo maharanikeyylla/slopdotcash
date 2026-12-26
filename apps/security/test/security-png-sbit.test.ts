@@ -36,6 +36,21 @@ const png = (depth: number, color: number, sbit: number[] | null): Uint8Array =>
   return out;
 };
 
+const IDAT_DATA = [0x78, 0x9c, 0x63, 0, 0, 0, 2, 0, 1];
+const pngChunks = (depth: number, color: number, middle: ReadonlyArray<readonly [string, ReadonlyArray<number>]>): Uint8Array => {
+  const ihdr = new Uint8Array(13);
+  new DataView(ihdr.buffer).setUint32(0, 1);
+  new DataView(ihdr.buffer).setUint32(4, 1);
+  ihdr[8] = depth;
+  ihdr[9] = color;
+  const parts = [chunk("IHDR", ihdr), ...middle.map(([tag, data]) => chunk(tag, new Uint8Array(data))), chunk("IEND", new Uint8Array(0))];
+  const body = parts.flatMap((part) => [...part]);
+  const out = new Uint8Array(8 + body.length);
+  out.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  out.set(body, 8);
+  return out;
+};
+
 describe("PNG sBIT", () => {
   it.each([
     ["gray8 sBIT[8]", png(8, 0, [8]), "png"],
@@ -49,6 +64,10 @@ describe("PNG sBIT", () => {
     ["gray8 sBIT[0]", png(8, 0, [0]), null],
     ["gray8 sBIT[9] over depth", png(8, 0, [9]), null],
     ["palette8 sBIT[8,8] short", png(8, 3, [8, 8]), null],
+    ["palette8 sBIT before PLTE", pngChunks(8, 3, [["sBIT", [8, 8, 8]], ["PLTE", [0, 0, 0]], ["IDAT", IDAT_DATA]]), "png"],
+    ["palette8 sBIT after PLTE", pngChunks(8, 3, [["PLTE", [0, 0, 0]], ["sBIT", [8, 8, 8]], ["IDAT", IDAT_DATA]]), null],
+    ["rgb8 sBIT after IDAT", pngChunks(8, 2, [["IDAT", IDAT_DATA], ["sBIT", [8, 8, 8]]]), null],
+    ["rgb8 duplicate sBIT", pngChunks(8, 2, [["sBIT", [8, 8, 8]], ["sBIT", [4, 4, 4]], ["IDAT", IDAT_DATA]]), null],
   ] as const)("%s", (_name, bytes, want) => {
     expect(wellFormedImage("a.png", bytes)).toBe(want);
   });

@@ -25,6 +25,8 @@ function wellFormedPng(bytes: Uint8Array): boolean {
   let data = false;
   let depth = 0;
   let colorType = -1;
+  let sbit = false;
+  let palette = false;
   while (offset + 12 <= bytes.length) {
     const length = uint32(bytes, offset);
     const end = offset + 12 + length;
@@ -50,12 +52,15 @@ function wellFormedPng(bytes: Uint8Array): boolean {
     }
     first = false;
     if (type === "sBIT") {
+      if (sbit || palette || data) return false;
+      sbit = true;
       const counts: Record<number, number> = { 0: 1, 2: 3, 3: 3, 4: 2, 6: 4 };
       const max = colorType === 3 ? 8 : depth;
       if (length !== counts[colorType] || !bytes.subarray(offset + 8, offset + 8 + length).every((value) => value >= 1 && value <= max)) return false;
     }
     if (crc32(bytes.subarray(offset + 4, offset + 8 + length)) !== uint32(bytes, offset + 8 + length)) return false;
     offset = end;
+    if (type === "PLTE") palette = true;
     if (type === "IDAT") data = true;
     if (type === "IEND") return data && length === 0 && offset === bytes.length;
   }
