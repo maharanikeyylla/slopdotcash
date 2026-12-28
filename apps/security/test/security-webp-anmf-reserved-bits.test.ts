@@ -38,5 +38,7 @@ describe('scanner WebP ANMF reserved flag bits (spec/security/admission.md, "Eve
     expect(wellFormedImage("a.webp", animated(0x80))).toBeNull();
     expect(wellFormedImage("a.webp", animated(0xff))).toBeNull();
     expect(wellFormedImage("a.webp", animated(0x00, 0x40))).toBeNull();
+    expect(wellFormedImage("a.webp", webp(vp8x, anim, chunk("ANMF", [0, 0, 0, 0])))).toBeNull();
+    expect(wellFormedImage("a.webp", webp(vp8x, anim, chunk("ANMF", new Array<number>(15).fill(0))))).toBeNull();
   });
 });
