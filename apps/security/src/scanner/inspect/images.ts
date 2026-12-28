@@ -224,7 +224,9 @@ function wellFormedSfnt(bytes: Uint8Array): boolean {
     (merg.length >= 10 &&
       uint16(bytes, merg.offset) === 0 &&
       (uint16(bytes, merg.offset + 2) === 0 ||
-        (uint16(bytes, merg.offset + 4) >= 10 && uint16(bytes, merg.offset + 4) + uint16(bytes, merg.offset + 2) ** 2 <= merg.length)));
+        (uint16(bytes, merg.offset + 4) >= 10 && uint16(bytes, merg.offset + 4) + uint16(bytes, merg.offset + 2) ** 2 <= merg.length)) &&
+      (uint16(bytes, merg.offset + 6) === 0 ||
+        (uint16(bytes, merg.offset + 8) >= 10 && uint16(bytes, merg.offset + 8) + 2 * uint16(bytes, merg.offset + 6) <= merg.length)));
   return end !== null && head !== undefined && head.length >= 12 && mergOk && bytes.length <= align4(end);
 }
 

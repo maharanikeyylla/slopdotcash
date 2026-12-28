@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { wellFormedImage } from "../src/scanner/inspect/images.ts";
 
-const font = (mergLength: number, version: number, mergeClassCount: number, mergeDataOffset: number): Uint8Array => {
+const font = (mergLength: number, version: number, mergeClassCount: number, mergeDataOffset: number, classDefCount = 0, offsetToClassDef = 10): Uint8Array => {
   const bytes = new Uint8Array(100 + mergLength);
   const view = new DataView(bytes.buffer);
   const tag = (offset: number, text: string) => bytes.set(new TextEncoder().encode(text), offset);
@@ -17,6 +17,8 @@ const font = (mergLength: number, version: number, mergeClassCount: number, merg
   if (mergLength >= 2) view.setUint16(100, version);
   if (mergLength >= 4) view.setUint16(102, mergeClassCount);
   if (mergLength >= 6) view.setUint16(104, mergeDataOffset);
+  if (mergLength >= 8) view.setUint16(106, classDefCount);
+  if (mergLength >= 10) view.setUint16(108, offsetToClassDef);
   return bytes;
 };
 
@@ -31,5 +33,10 @@ describe('scanner sfnt MERG table (spec/security/admission.md, "Every reviewed b
     expect(wellFormedImage("a.ttf", font(11, 0, 1, 9))).toBeNull();
     expect(wellFormedImage("a.ttf", font(11, 0, 1, 11))).toBeNull();
     expect(wellFormedImage("a.ttf", font(0, 0, 1, 10))).toBeNull();
+    expect(wellFormedImage("a.ttf", font(12, 0, 0, 10, 1, 10))).toBe("sfnt");
+    expect(wellFormedImage("a.ttf", font(14, 0, 0, 10, 2, 10))).toBe("sfnt");
+    expect(wellFormedImage("a.ttf", font(10, 0, 0, 10, 5, 0xffff))).toBeNull();
+    expect(wellFormedImage("a.ttf", font(12, 0, 0, 10, 2, 10))).toBeNull();
+    expect(wellFormedImage("a.ttf", font(12, 0, 0, 10, 1, 9))).toBeNull();
   });
 });
