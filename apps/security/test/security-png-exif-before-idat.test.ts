@@ -33,6 +33,7 @@ const iend = chunk("IEND", []);
 // first IDAT chunk; EXIF metadata after the image data is not well-formed.
 const exif = chunk("eXIf", [0x49, 0x49, 0x2a, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
 const text = chunk("tEXt", [...new TextEncoder().encode("k\0v")]);
+const plte = chunk("PLTE", [0, 0, 0]);
 const png = (...parts: Uint8Array[]): Uint8Array => new Uint8Array([...signature, ...ihdr, ...parts.flatMap((part) => [...part]), ...iend]);
 
 describe('scanner PNG eXIf before IDAT (spec/security/admission.md, "Every reviewed batch covers the next unreviewed inventory entries")', () => {
@@ -43,5 +44,7 @@ describe('scanner PNG eXIf before IDAT (spec/security/admission.md, "Every revie
     expect(wellFormedImage("a.png", png(idat, exif))).toBeNull();
     expect(wellFormedImage("a.png", png(idat, exif, idat))).toBeNull();
     expect(wellFormedImage("a.png", png(idat, text, exif))).toBeNull();
+    expect(wellFormedImage("a.png", png(plte, exif, idat))).toBe("png");
+    expect(wellFormedImage("a.png", png(exif, plte, idat))).toBeNull();
   });
 });
